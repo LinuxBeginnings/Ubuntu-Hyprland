@@ -21,6 +21,7 @@ Env overrides:
   DEPENDENCIES_SCRIPT     Path to dependencies script
   PACKAGES_SCRIPT         Path to packages script
   YAZI_SCRIPT             Path to yazi script
+  LUCIOLE_SCRIPT          Path to Noctalia Luciole script
   SWWW_SCRIPT             Path to swww/awww script
   NWG_DOCK_SCRIPT         Path to nwg-dock-hyprland script
   WAYBAR_SCRIPT           Path to waybar source-build script
@@ -129,6 +130,7 @@ pick_script() {
 DEPENDENCIES_SCRIPT="${DEPENDENCIES_SCRIPT:-$(pick_script "dependencies" || pick_script "base")}"
 PACKAGES_SCRIPT="${PACKAGES_SCRIPT:-$(pick_script "hypr-pkgs" || pick_script "pkgs")}"
 YAZI_SCRIPT="${YAZI_SCRIPT:-$SCRIPT_DIR/yazi.sh}"
+LUCIOLE_SCRIPT="${LUCIOLE_SCRIPT:-$SCRIPT_DIR/luciole.sh}"
 SWWW_SCRIPT="${SWWW_SCRIPT:-$SCRIPT_DIR/swww.sh}"
 NWG_DOCK_SCRIPT="${NWG_DOCK_SCRIPT:-$SCRIPT_DIR/nwg-dock-hyprland.sh}"
 WAYBAR_SCRIPT="${WAYBAR_SCRIPT:-$SCRIPT_DIR/waybar.sh}"
@@ -146,6 +148,10 @@ if [ -n "$PACKAGES_SCRIPT" ] && [ ! -f "$PACKAGES_SCRIPT" ]; then
 fi
 if [ -n "$YAZI_SCRIPT" ] && [ ! -f "$YAZI_SCRIPT" ]; then
   echo "Script not found: $YAZI_SCRIPT"
+  exit 1
+fi
+if [ -n "$LUCIOLE_SCRIPT" ] && [ ! -f "$LUCIOLE_SCRIPT" ]; then
+  echo "Script not found: $LUCIOLE_SCRIPT"
   exit 1
 fi
 if [ -n "$SWWW_SCRIPT" ] && [ ! -f "$SWWW_SCRIPT" ]; then
@@ -178,6 +184,20 @@ if [ "$DRY_RUN" -eq 1 ]; then
   [ -n "$DEPENDENCIES_SCRIPT" ] && echo "  dependencies: $DEPENDENCIES_SCRIPT"
   [ -n "$PACKAGES_SCRIPT" ] && echo "  packages: $PACKAGES_SCRIPT"
   [ -n "$YAZI_SCRIPT" ] && echo "  yazi: $YAZI_SCRIPT"
+  if ! command -v luciole >/dev/null 2>&1; then
+    [ -n "$LUCIOLE_SCRIPT" ] && echo "  luciole: $LUCIOLE_SCRIPT (adds the Noctalia repo and installs luciole)"
+  else
+    echo "  luciole: skipped (luciole already installed at $(command -v luciole))"
+  fi
+  if ! command -v hyprlauncher >/dev/null 2>&1; then
+    if has_apt_candidate hyprlauncher; then
+      echo "  hyprlauncher: install from APT (not installed)"
+    else
+      echo "  hyprlauncher: skipped (not installed, no APT candidate)"
+    fi
+  else
+    echo "  hyprlauncher: skipped (hyprlauncher already installed at $(command -v hyprlauncher))"
+  fi
   if ! command -v awww >/dev/null 2>&1; then
     [ -n "$SWWW_SCRIPT" ] && echo "  swww/awww: $SWWW_SCRIPT (awww not installed)"
   else
@@ -213,6 +233,8 @@ RUN_STAMP="$(date +%d-%H%M%S)"
 DEPENDENCIES_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_dependencies.log"
 PACKAGES_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_packages.log"
 YAZI_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_yazi.log"
+LUCIOLE_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_luciole.log"
+HYPRLAUNCHER_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_hyprlauncher.log"
 SWWW_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_swww.log"
 NWG_DOCK_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_nwg_dock.log"
 WAYBAR_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_waybar.log"
@@ -227,6 +249,8 @@ strip_ansi() {
 dependencies_status=0
 packages_status=0
 yazi_status=0
+luciole_status=0
+hyprlauncher_status=0
 swww_status=0
 nwg_dock_status=0
 waybar_status=0
@@ -252,6 +276,36 @@ if [ -n "$YAZI_SCRIPT" ]; then
   echo "Running yazi script: $(basename "$YAZI_SCRIPT")"
   bash "$YAZI_SCRIPT" 2>&1 | tee "$YAZI_LOG"
   yazi_status=${PIPESTATUS[0]}
+fi
+
+if ! command -v luciole >/dev/null 2>&1; then
+  if [ -n "$LUCIOLE_SCRIPT" ]; then
+    echo
+    echo "luciole not found. Running Luciole script (adds the Noctalia repo): $(basename "$LUCIOLE_SCRIPT")"
+    bash "$LUCIOLE_SCRIPT" 2>&1 | tee "$LUCIOLE_LOG"
+    luciole_status=${PIPESTATUS[0]}
+  fi
+else
+  echo
+  echo "luciole already installed ($(command -v luciole)). Skipping Luciole script."
+fi
+
+if ! command -v hyprlauncher >/dev/null 2>&1; then
+  echo
+  if has_apt_candidate hyprlauncher; then
+    echo "hyprlauncher not found. Installing hyprlauncher from APT."
+    (
+      LOG="$HYPRLAUNCHER_LOG"
+      install_package hyprlauncher "$LOG"
+    ) 2>&1 | tee -a "$HYPRLAUNCHER_LOG"
+    hyprlauncher_status=${PIPESTATUS[0]}
+  else
+    echo "${WARN} hyprlauncher is not installed and APT has no candidate. Skipping." | tee -a "$HYPRLAUNCHER_LOG"
+    apt_candidate_report hyprlauncher 2>&1 | tee -a "$HYPRLAUNCHER_LOG"
+  fi
+else
+  echo
+  echo "hyprlauncher already installed ($(command -v hyprlauncher)). Skipping."
 fi
 
 if ! command -v awww >/dev/null 2>&1; then
@@ -322,6 +376,8 @@ fi
 clean_dependencies_log="$(mktemp)"
 clean_packages_log="$(mktemp)"
 clean_yazi_log="$(mktemp)"
+clean_luciole_log="$(mktemp)"
+clean_hyprlauncher_log="$(mktemp)"
 clean_swww_log="$(mktemp)"
 clean_nwg_dock_log="$(mktemp)"
 clean_waybar_log="$(mktemp)"
@@ -335,6 +391,12 @@ if [ -f "$PACKAGES_LOG" ]; then
 fi
 if [ -f "$YAZI_LOG" ]; then
   strip_ansi < "$YAZI_LOG" > "$clean_yazi_log"
+fi
+if [ -f "$LUCIOLE_LOG" ]; then
+  strip_ansi < "$LUCIOLE_LOG" > "$clean_luciole_log"
+fi
+if [ -f "$HYPRLAUNCHER_LOG" ]; then
+  strip_ansi < "$HYPRLAUNCHER_LOG" > "$clean_hyprlauncher_log"
 fi
 if [ -f "$SWWW_LOG" ]; then
   strip_ansi < "$SWWW_LOG" > "$clean_swww_log"
@@ -352,8 +414,8 @@ if [ -f "$CHECK_LOG" ]; then
   strip_ansi < "$CHECK_LOG" > "$clean_check_log"
 fi
 
-mapfile -t installed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" 2>/dev/null | awk '/\[OK\] (Package |.*nwg-dock-hyprland)/{print $3}' | sort -u)
-mapfile -t failed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" 2>/dev/null | awk '/failed to install|Installation failed for/{print $2}' | sort -u)
+mapfile -t installed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_luciole_log" "$clean_hyprlauncher_log" "$clean_swww_log" "$clean_nwg_dock_log" 2>/dev/null | awk '/\[OK\] (Package |.*nwg-dock-hyprland)/{print $3}' | sort -u)
+mapfile -t failed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_luciole_log" "$clean_hyprlauncher_log" "$clean_swww_log" "$clean_nwg_dock_log" 2>/dev/null | awk '/failed to install|Installation failed for/{print $2}' | sort -u)
 
 latest_final_log="$(ls -t "$LOG_DIR"/00_CHECK-*_installed.log 2>/dev/null | head -n 1)"
 missing_pkgs=()
@@ -368,7 +430,7 @@ if [ -n "$latest_final_log" ] && [ -f "$latest_final_log" ]; then
     | grep -v '^[[:space:]]*$')
 fi
 
-rm -f "$clean_dependencies_log" "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" "$clean_waybar_log" "$clean_quickshell_log" "$clean_check_log"
+rm -f "$clean_dependencies_log" "$clean_packages_log" "$clean_yazi_log" "$clean_luciole_log" "$clean_hyprlauncher_log" "$clean_swww_log" "$clean_nwg_dock_log" "$clean_waybar_log" "$clean_quickshell_log" "$clean_check_log"
 
 echo
 echo "Summary"
@@ -376,6 +438,16 @@ echo "-------"
 echo "Dependencies script: ${DEPENDENCIES_SCRIPT:-none}"
 echo "Packages script: ${PACKAGES_SCRIPT:-none}"
 echo "Yazi script: ${YAZI_SCRIPT:-none}"
+if ! command -v luciole >/dev/null 2>&1; then
+  echo "Luciole script: ${LUCIOLE_SCRIPT:-none}"
+else
+  echo "Luciole script: ${LUCIOLE_SCRIPT:-none} (luciole present)"
+fi
+if ! command -v hyprlauncher >/dev/null 2>&1; then
+  echo "hyprlauncher: missing (APT candidate check logged)"
+else
+  echo "hyprlauncher: present"
+fi
 if ! command -v awww >/dev/null 2>&1; then
   echo "SWWW/AWWW script: ${SWWW_SCRIPT:-none}"
 else
@@ -403,6 +475,8 @@ echo "Final check script: ${CHECK_SCRIPT:-none}"
 echo "Dependencies exit status: $dependencies_status"
 echo "Packages exit status: $packages_status"
 echo "Yazi exit status: $yazi_status"
+echo "Luciole exit status: $luciole_status"
+echo "hyprlauncher exit status: $hyprlauncher_status"
 echo "SWWW/AWWW exit status: $swww_status"
 echo "nwg-dock-hyprland exit status: $nwg_dock_status"
 echo "Waybar exit status: $waybar_status"
@@ -437,9 +511,9 @@ fi
 
 echo
 overall_status=0
-for st in "$dependencies_status" "$packages_status" "$yazi_status" "$swww_status" \
-  "$nwg_dock_status" "$waybar_status" "$quickshell_status" "$pre_cleanup_status" \
-  "$check_status"; do
+for st in "$dependencies_status" "$packages_status" "$yazi_status" "$luciole_status" \
+  "$hyprlauncher_status" "$swww_status" "$nwg_dock_status" "$waybar_status" \
+  "$quickshell_status" "$pre_cleanup_status" "$check_status"; do
   [ "${st:-0}" -ne 0 ] && overall_status=1
 done
 

@@ -18,6 +18,9 @@
         - `hyprland-ubuntu.sh` installs `hyprlauncher` when Ubuntu provides a candidate
     - `hyprlauncher` and `luciole` to `packages.sh` `final_check_extra`, so
     - `03-Final-Check.sh` verifies both packages
+    - `update-deps.sh` runs `luciole.sh` when `luciole` is missing, so the
+      Noctalia repository is added and `luciole` is installed, and installs
+      `hyprlauncher` from APT when missing and a candidate exists
 
 ## Nov 2026
 

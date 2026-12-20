@@ -84,6 +84,11 @@ STUB="$WORK/stub.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$STUB"
 chmod +x "$STUB"
 
+# Pretend hyprlauncher is installed so the run never calls APT.
+mkdir -p "$WORK/bin"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$WORK/bin/hyprlauncher"
+chmod +x "$WORK/bin/hyprlauncher"
+
 check_log="$LOGS/00_CHECK-$(date +%d-%H%M%S)_installed.log"
 {
     printf 'hyprland\n'
@@ -95,11 +100,13 @@ check_log="$LOGS/00_CHECK-$(date +%d-%H%M%S)_installed.log"
 } >"$check_log"
 
 out="$(
-    APT_SOURCES_DIR="$WORK/ppa" \
+    PATH="$WORK/bin:$PATH" \
+        APT_SOURCES_DIR="$WORK/ppa" \
         HYPRLAND_SOURCE_FILE="$WORK/record.txt" \
         DEPENDENCIES_SCRIPT="$STUB" \
         PACKAGES_SCRIPT="$STUB" \
         YAZI_SCRIPT="$STUB" \
+        LUCIOLE_SCRIPT="$STUB" \
         SWWW_SCRIPT="$STUB" \
         NWG_DOCK_SCRIPT="$STUB" \
         WAYBAR_SCRIPT="$STUB" \
