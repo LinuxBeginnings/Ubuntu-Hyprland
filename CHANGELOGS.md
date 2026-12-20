@@ -1,5 +1,24 @@
 ## CHANGELOGS
 
+## Dec 2026
+
+- Added:
+    - `install-scripts/luciole.sh` to install the Noctalia Luciole file manager
+        - configures the Noctalia APT repository from
+        - https://pkg.noctalia.dev/deb/nickh-archive-keyring.deb and a version-matched sources file
+        - Ubuntu 26.04 (resolute) uses https://pkg.noctalia.dev/deb/noctalia-resolute.sources
+        - Ubuntu 26.10 (stonking) uses https://pkg.noctalia.dev/deb/noctalia-stonking.sources
+        - other Ubuntu versions pick the channel from VERSION_ID, or fall back to resolute
+        - removes other Noctalia channel files so only one channel is active
+        - sets Architectures to amd64 arm64, runs apt-get update, and installs `luciole`
+        - supports `DRY_RUN=1` and skips architectures other than amd64 and arm64
+        - `install.sh` runs it as an optional component after `yazi.sh`
+    - `hyprlauncher` to the Hyprland PPA and Ubuntu repository package lists
+        - `hyprland-ppa.sh` installs `hyprlauncher` when the PPA provides a candidate
+        - `hyprland-ubuntu.sh` installs `hyprlauncher` when Ubuntu provides a candidate
+    - `hyprlauncher` and `luciole` to `packages.sh` `final_check_extra`, so
+    - `03-Final-Check.sh` verifies both packages
+
 ## Nov 2026
 
 - Added:

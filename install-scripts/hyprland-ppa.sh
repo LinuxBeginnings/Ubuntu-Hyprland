@@ -65,6 +65,7 @@ PKGS=(
     hyprland
     hypridle
     hyprlock
+    hyprlauncher
     hyprwayland-scanner
     xdg-desktop-portal-hyprland
 )

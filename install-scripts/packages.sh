@@ -102,10 +102,12 @@ hypr_uninstall=(
 )
 
 # Verified by 03-Final-Check.sh although they are installed by a dedicated
-# script (hyprland-*.sh, yazi.sh) rather than by 01-hypr-pkgs.sh.
+# script (hyprland-*.sh, yazi.sh, luciole.sh) rather than by 01-hypr-pkgs.sh.
 final_check_extra=(
     hyprland
     hyprland-qtutils
+    hyprlauncher
+    luciole
     qalculate-gtk
     yazi
 )

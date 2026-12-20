@@ -698,6 +698,10 @@ echo "${INFO} Installing ${SKY_BLUE}Yazi file manager...${RESET}" | tee -a "$LOG
 run_optional "yazi.sh"
 
 sleep 1
+echo "${INFO} Installing ${SKY_BLUE}Noctalia Luciole file manager...${RESET}" | tee -a "$LOG"
+run_optional "luciole.sh"
+
+sleep 1
 echo "${INFO} Installing ${SKY_BLUE}HyprMod settings app...${RESET}" | tee -a "$LOG"
 run_optional "install-hyprmod.sh"
 

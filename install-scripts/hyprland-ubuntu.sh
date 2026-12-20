@@ -70,6 +70,7 @@ fi
 PKGS=(
     hypridle
     hyprlock
+    hyprlauncher
     hyprpaper
     hyprpicker
     hyprwayland-scanner
