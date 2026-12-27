@@ -455,19 +455,17 @@ if [ "$input_group_detected" == "true" ]; then
     )
 fi
 
-# Add the remaining static options
+# Add the remaining static options (ags and rog removed)
 options_command+=(
     "gtk_themes" "Install GTK themes (required for Dark/Light function)" "$gtk_themes"
     "bluetooth" "Do you want script to configure Bluetooth?" "$bluetooth"
     "thunar" "Do you want Thunar file manager to be installed?" "$thunar"
-    "ags" "Install AGS v1 for Desktop-Like Overview" "$ags"
     "quickshell" "Build Quickshell as an AppImage? LONG build and needs ~3GB free" "$quickshell"
     "sddm" "Install and configure SDDM login manager?" "$sddm"
     "sddm_themes" "Install and configure SDDM themes?" "$sddm_themes"
     "zsh" "Install zsh shell with Oh-My-Zsh?" "$zsh"
     "nwg-look" "Install nwg-look for GTK theming? WARNING This Package Takes long time to build!" "OFF"
     "pokemon" "Add Pokemon color scripts to your terminal?" "$pokemon"
-    "rog" "Are you installing on Asus ROG laptops?" "$rog"
     "dots" "Download and install pre-configured KooL Hyprland dotfiles?" "$dots"
 )
 

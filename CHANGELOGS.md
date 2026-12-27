@@ -1,5 +1,11 @@
 ## CHANGELOGS
 
+## Dec 2026
+
+- Removed:
+    - "ags" and "rog" from install.sh menu
+        - Removed `ags` and `rog` checklist entries from interactive whiptail menu in `install.sh`
+
 ## Nov 2026
 
 - Fixed:
