@@ -2,6 +2,11 @@
 
 ## Dec 2026
 
+- Removed:
+    - "ags" and "rog" from install.sh menu
+        - Quickshell is already installed by default for desktop overview
+        - ROG laptops package configuration removed from the default options checklist
+
 - Added:
     - `install-scripts/luciole.sh` to install the Noctalia Luciole file manager
         - configures the Noctalia APT repository from
@@ -23,6 +28,13 @@
       `hyprlauncher` from APT when missing and a candidate exists
 
 ## Nov 2026
+
+- Removed:
+    - the `install-scripts/install-hyprmod.sh` module and its `install.sh` wiring
+        - The script installed the HyprMod GTK4/libadwaita settings app through its
+        - upstream installer, and `install.sh` ran it as an optional component
+        - Both the script and that step are gone, so the installer no longer
+        - references HyprMod or installs it
 
 - Added:
     - `install-scripts/packages.sh` as the single package manifest: `01-hypr-pkgs.sh`
@@ -62,14 +74,6 @@
       `03-Final-Check.sh` share them
     - `03-Final-Check.sh` reports whether Hyprland came from the community PPA or
       the Ubuntu repositories, and why the PPA path was not used
-    - `install-scripts/install-hyprmod.sh`, which installs the HyprMod
-      GTK4/libadwaita settings app through its upstream installer, and installs
-      the packages it needs first: GTK4/libadwaita, their
-      `gir1.2-gtk-4.0`/`gir1.2-adw-1` typelibs (without them `python3-gi` cannot
-      import either), `pipx`, and the PyGObject build dependencies - PyGObject
-      publishes no Python 3.14 wheels, so it is compiled in the tool's virtualenv
-    - `install.sh` runs that HyprMod script as an optional component, so a
-      failure warns and the install carries on
 - Changed:
     - `install.sh` accepts `--preset FILE` anywhere on the command line, and preset
       values now actually drive the option checklist; they were loaded and then

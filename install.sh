@@ -538,15 +538,13 @@ if ! check_services_running; then
     )
 fi
 
-# Add the remaining static options
+# Add the remaining static options (quickshell installed by default; ags and rog removed)
 options_command+=(
     "gtk_themes" "Install GTK themes (required for Dark/Light function)" "$gtk_themes"
     "bluetooth" "Do you want script to configure Bluetooth?" "$bluetooth"
     "thunar" "Do you want Thunar file manager to be installed?" "$thunar"
-    "ags" "Install AGS v1 for Desktop-Like Overview" "$ags"
     "zsh" "Install zsh shell with Oh-My-Zsh?" "$zsh"
     "pokemon" "Add Pokemon color scripts to your terminal?" "$pokemon"
-    "rog" "Are you installing on Asus ROG laptops?" "$rog"
     "dots" "Install KooL's Hyprland dotfiles?" "$dots"
 )
 
@@ -700,10 +698,6 @@ run_optional "yazi.sh"
 sleep 1
 echo "${INFO} Installing ${SKY_BLUE}Noctalia Luciole file manager...${RESET}" | tee -a "$LOG"
 run_optional "luciole.sh"
-
-sleep 1
-echo "${INFO} Installing ${SKY_BLUE}HyprMod settings app...${RESET}" | tee -a "$LOG"
-run_optional "install-hyprmod.sh"
 
 sleep 1
 echo "${INFO} Building and installing ${SKY_BLUE}Waybar from source${RESET} (required for Hyprland Lua workflow)..." | tee -a "$LOG"
