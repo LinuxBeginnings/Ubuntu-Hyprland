@@ -57,9 +57,16 @@ elif [ -n "$QS_BIN" ]; then
     note "Quickshell at $QS_BIN did not report a version (broken install?); rebuilding."
 fi
 
-# Refresh sudo credentials once (install_package uses sudo internally)
+# Refresh sudo credentials only when a password is really needed. `sudo -v`
+# prompts for a password unless every rule for the user is NOPASSWD (the
+# default %sudo rule is not), even when the commands below are NOPASSWD.
+# Try sudo non-interactively first so NOPASSWD setups never stop for a prompt.
 if command -v sudo >/dev/null 2>&1; then
-    sudo -v 2>/dev/null || sudo -v
+    if ! sudo -n true 2>/dev/null && ! sudo -n apt-get --version >/dev/null 2>&1; then
+        if [ -t 0 ] || [ -r /dev/tty ]; then
+            sudo -v 2>/dev/null || true
+        fi
+    fi
 fi
 
 # Build-time and runtime deps per upstream BUILD.md (Qt 6.6+)
