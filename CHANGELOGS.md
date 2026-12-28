@@ -27,6 +27,14 @@
       Noctalia repository is added and `luciole` is installed, and installs
       `hyprlauncher` from APT when missing and a candidate exists
 
+- Fixed:
+    - awww-daemon crash notification on first login (`initial-boot.sh` started
+      the daemon directly while `startup.lua` ran `WallpaperDaemon.sh` at the
+      same time, so the second daemon aborted with "instance already running on
+      this socket"). `dotfiles-branch.sh` now patches the copied `initial-boot.sh`
+      to start the daemon through the locked `wallpaper_ensure_daemon` helper in
+      `WallpaperCmd.sh`
+
 ## Nov 2026
 
 - Removed:
