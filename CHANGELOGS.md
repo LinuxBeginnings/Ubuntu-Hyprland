@@ -36,6 +36,11 @@
       `hyprlauncher` from APT when missing and a candidate exists
 
 - Fixed:
+    - `swww.sh` no longer fails when `git clone` from Codeberg times out or
+      returns a server error. It now clones with `--depth 1` and HTTP/1.1, retries
+      up to 3 times, deletes a partial clone before each retry, and logs the git
+      output to `Install-Logs/install-*_awww2.log`. When `git pull` fails on an
+      existing checkout, the script builds the existing source instead of exiting
     - awww-daemon crash notification on first login (`initial-boot.sh` started
       the daemon directly while `startup.lua` ran `WallpaperDaemon.sh` at the
       same time, so the second daemon aborted with "instance already running on
