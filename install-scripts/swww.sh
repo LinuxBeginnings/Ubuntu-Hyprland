@@ -28,6 +28,7 @@ cd "$BUILD_SRC" || { echo "${ERROR} Failed to change directory to $BUILD_SRC"; e
 
 # Source paths now that Global_functions defines SRC_ROOT/REPO_ROOT
 awww_repo="https://codeberg.org/LGFae/awww"
+awww_fallback_repo="https://github.com/LinuxBeginnings/awww.git"
 awww_src_dir="$BUILD_SRC/awww"
 
 # Set the name of the log file to include the current date and time (under repo root)
@@ -79,6 +80,12 @@ clone_awww() {
     rm -rf "$awww_src_dir"
     if [ "$attempt" -lt 3 ]; then sleep 5; fi
   done
+
+  echo -e "${WARN} Codeberg clone failed after 3 attempts; falling back to GitHub mirror (${awww_fallback_repo})..." | tee -a "$LOG"
+  if git -c http.version=HTTP/1.1 clone --depth 1 --recursive "$awww_fallback_repo" "$awww_src_dir" 2>&1 | tee -a "$MLOG"; then
+    echo -e "${OK} Successfully cloned ${YELLOW}awww${RESET} from GitHub mirror." | tee -a "$LOG"
+    return 0
+  fi
   return 1
 }
 
@@ -92,7 +99,7 @@ else
   if clone_awww; then
     cd "$awww_src_dir" || exit 1
   else
-    echo -e "${ERROR} Download failed for ${YELLOW}awww${RESET} (Codeberg may be temporarily unavailable)" 2>&1 | tee -a "$LOG"
+    echo -e "${ERROR} Download failed for ${YELLOW}awww${RESET} (both Codeberg and GitHub mirror failed)" 2>&1 | tee -a "$LOG"
     exit 1
   fi
 fi
