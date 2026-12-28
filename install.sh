@@ -343,18 +343,14 @@ fi
 
 #################
 ## Default values for the options (overwritten by the preset file when given)
-gtk_themes="OFF"
 bluetooth="OFF"
 thunar="OFF"
-ags="OFF"
 quickshell="OFF"
 sddm="OFF"
 sddm_themes="OFF"
 zsh="OFF"
 pokemon="OFF"
-rog="OFF"
 dots="OFF"
-input_group="OFF"
 nvidia="OFF"
 
 # Preset files may say Y/N or ON/OFF; whiptail only understands ON/OFF
@@ -372,18 +368,14 @@ load_preset() {
         # shellcheck disable=SC1090
         source "$1"
         # The preset also sets these defaults, so they reach the checklist below.
-        gtk_themes="$(normalise_state "${gtk_themes:-OFF}")"
         bluetooth="$(normalise_state "${bluetooth:-OFF}")"
         thunar="$(normalise_state "${thunar:-OFF}")"
-        ags="$(normalise_state "${ags:-OFF}")"
         quickshell="$(normalise_state "${quickshell:-OFF}")"
         sddm="$(normalise_state "${sddm:-OFF}")"
         sddm_themes="$(normalise_state "${sddm_themes:-OFF}")"
         zsh="$(normalise_state "${zsh:-OFF}")"
         pokemon="$(normalise_state "${pokemon:-OFF}")"
-        rog="$(normalise_state "${rog:-OFF}")"
         dots="$(normalise_state "${dots:-OFF}")"
-        input_group="$(normalise_state "${input_group:-OFF}")"
         nvidia="$(normalise_state "${nvidia:-OFF}")"
     else
         echo "⚠️ Preset file not found: $1. Using default values."
@@ -441,23 +433,13 @@ if [ "$nvidia_detected" == "true" ]; then
     )
 fi
 
-# Check if user is already in the 'input' group
-input_group_detected=false
+# Inform user if not in input group (required for Waybar features)
 if ! groups "$(whoami)" | grep -q '\binput\b'; then
-    input_group_detected=true
-    whiptail --title "Input Group" --msgbox "You are not currently in the input group.\n\nAdding you to the input group might be necessary for the Waybar keyboard-state functionality." 12 60
-fi
-
-# Add 'input_group' option if user is not in input group
-if [ "$input_group_detected" == "true" ]; then
-    options_command+=(
-        "input_group" "Add your USER to input group for some waybar functionality?" "$input_group"
-    )
+    whiptail --title "Input Group" --msgbox "Adding you to input group for waybar features" 10 60
 fi
 
 # Add the remaining static options (ags and rog removed)
 options_command+=(
-    "gtk_themes" "Install GTK themes (required for Dark/Light function)" "$gtk_themes"
     "bluetooth" "Do you want script to configure Bluetooth?" "$bluetooth"
     "thunar" "Do you want Thunar file manager to be installed?" "$thunar"
     "quickshell" "Build Quickshell as an AppImage? LONG build and needs ~3GB free" "$quickshell"
@@ -608,6 +590,14 @@ execute_script "waybar.sh" || {
 }
 
 sleep 1
+echo "${INFO} Adding user into ${SKY_BLUE}input group...${RESET}" | tee -a "$LOG"
+run_optional "InputGroup.sh"
+
+sleep 1
+echo "${INFO} Installing ${SKY_BLUE}GTK themes...${RESET}" | tee -a "$LOG"
+run_optional "gtk_themes.sh"
+
+sleep 1
 # Clean up the selected options (remove quotes and trim spaces)
 selected_options=$(echo "$selected_options" | tr -d '"' | tr -s ' ')
 
@@ -620,18 +610,6 @@ for option in "${options[@]}"; do
     nvidia)
         echo "${INFO}Configuring ${SKY_BLUE}nvidia stuff${RESET}" | tee -a "$LOG"
         run_optional "nvidia.sh"
-        ;;
-    gtk_themes)
-        echo "${INFO}Installing ${SKY_BLUE}GTK themes...${RESET}" | tee -a "$LOG"
-        run_optional "gtk_themes.sh"
-        ;;
-    input_group)
-        echo "${INFO}Adding user into ${SKY_BLUE}input group...${RESET}" | tee -a "$LOG"
-        run_optional "InputGroup.sh"
-        ;;
-    ags)
-        echo "${INFO}Installing ${SKY_BLUE}AGS v1 for Desktop Overview...${RESET}" | tee -a "$LOG"
-        run_optional "ags.sh"
         ;;
     quickshell)
         echo "${INFO}Building ${SKY_BLUE}Quickshell${RESET} against Qt 6.8 (takes a few minutes)..." | tee -a "$LOG"
@@ -665,10 +643,6 @@ for option in "${options[@]}"; do
     pokemon)
         echo "${INFO}Adding ${SKY_BLUE}Pokemon color scripts to terminal...${RESET}" | tee -a "$LOG"
         run_optional "zsh_pokemon.sh"
-        ;;
-    rog)
-        echo "${INFO}Installing ${SKY_BLUE}ROG laptop packages...${RESET}" | tee -a "$LOG"
-        run_optional "rog.sh"
         ;;
     dots)
         # The dots installer takes over the screen, so any earlier failure gets

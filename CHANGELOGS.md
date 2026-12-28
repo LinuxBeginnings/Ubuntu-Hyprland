@@ -3,8 +3,21 @@
 ## Dec 2026
 
 - Removed:
-    - "ags" and "rog" from install.sh menu
-        - Removed `ags` and `rog` checklist entries from interactive whiptail menu in `install.sh`
+    - "ags", "rog", "gtk_themes", and "input_group" from install.sh menu and presets
+        - Quickshell AppImage option replaces AGS
+        - ROG laptops package configuration removed from the options checklist
+        - GTK themes and input group configuration moved to default installation steps
+
+- Changed:
+    - `install.sh`:
+        - GTK themes (`gtk_themes.sh`) now installs by default as part of the desktop stack
+        - Input group configuration (`InputGroup.sh`) is now required and enabled by default for Waybar functionality
+        - Updated input group whiptail dialog message to "Adding you to input group for waybar features"
+        - Removed remaining option handling, defaults, and loop cases for "ags" and "rog"
+
+- Fixed:
+    - `install-scripts/quickshell.sh`:
+        - Fixed `sudo -v` ignoring NOPASSWD sudoers setting by trying `sudo -n` first before prompting
 
 ## Nov 2026
 
