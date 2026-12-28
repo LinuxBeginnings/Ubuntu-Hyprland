@@ -16,6 +16,7 @@
         - Removed remaining option handling, defaults, and loop cases for "ags" and "rog"
 
 - Fixed:
+    - `swww.sh` clones with `--depth 1` and HTTP/1.1, retries up to 3 times from Codeberg, and falls back to the `LinuxBeginnings/awww` GitHub mirror if Codeberg is unavailable
     - `install-scripts/quickshell.sh`:
         - Fixed `sudo -v` ignoring NOPASSWD sudoers setting by trying `sudo -n` first before prompting
 
