@@ -409,7 +409,7 @@ if check_services_running; then
 
     # Display the active login manager(s) in the whiptail message box
     whiptail --title "Active non-SDDM login manager(s) detected" \
-        --msgbox "The following login manager(s) are active:\n\n$active_list\n\nIf you want to switch login managers, stop and disable the active services above, and reboot before running this script\nRefer to README on switching login managers if needed\n\n- Ja " 24 80
+        --msgbox "The following login manager(s) are active:\n\n$active_list\n\nIf you want to install SDDM and SDDM theme, stop and disable first the active services above, and reboot before running this script\nRefer to README on switching to SDDM if you really want SDDM\n\nNOTE: Your option to install SDDM and SDDM theme has now been removed\n\n- Ja " 28 80
 fi
 
 # Check if NVIDIA GPU is detected
@@ -436,12 +436,18 @@ if ! groups "$(whoami)" | grep -q '\binput\b'; then
     whiptail --title "Input Group" --msgbox "Adding you to input group for waybar features" 10 60
 fi
 
+# Conditionally add SDDM and SDDM theme options if no active login manager is found
+if ! check_services_running; then
+    options_command+=(
+        "sddm" "Install and configure SDDM login manager?" "$sddm"
+        "sddm_themes" "Install and configure SDDM themes?" "$sddm_themes"
+    )
+fi
+
 # Add the remaining static options (ags, rog, and quickshell removed)
 options_command+=(
     "bluetooth" "Do you want script to configure Bluetooth?" "$bluetooth"
     "thunar" "Do you want Thunar file manager to be installed?" "$thunar"
-    "sddm" "Install and configure SDDM login manager?" "$sddm"
-    "sddm_themes" "Install and configure SDDM themes?" "$sddm_themes"
     "zsh" "Install zsh shell with Oh-My-Zsh?" "$zsh"
     "nwg-look" "Install nwg-look for GTK theming? WARNING This Package Takes long time to build!" "OFF"
     "pokemon" "Add Pokemon color scripts to your terminal?" "$pokemon"

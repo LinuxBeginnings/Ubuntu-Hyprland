@@ -10,6 +10,7 @@
 
 - Changed:
     - `install.sh`:
+        - SDDM and SDDM themes options are conditionally hidden from the options checklist when an active non-SDDM login manager (e.g. GDM) is running, presenting a dialog explaining that SDDM cannot be installed
         - Quickshell (`quickshell.sh`) is now built and installed by default as part of the desktop stack
         - Removed `quickshell` from the options checklist menu and `preset.sh`
         - GTK themes (`gtk_themes.sh`) now installs by default as part of the desktop stack
