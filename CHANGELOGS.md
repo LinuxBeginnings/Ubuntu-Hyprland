@@ -10,6 +10,8 @@
 
 - Changed:
     - `install.sh`:
+        - Quickshell (`quickshell.sh`) is now built and installed by default as part of the desktop stack
+        - Removed `quickshell` from the options checklist menu and `preset.sh`
         - GTK themes (`gtk_themes.sh`) now installs by default as part of the desktop stack
         - Input group configuration (`InputGroup.sh`) is now required and enabled by default for Waybar functionality
         - Updated input group whiptail dialog message to "Adding you to input group for waybar features"

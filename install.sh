@@ -345,7 +345,6 @@ fi
 ## Default values for the options (overwritten by the preset file when given)
 bluetooth="OFF"
 thunar="OFF"
-quickshell="OFF"
 sddm="OFF"
 sddm_themes="OFF"
 zsh="OFF"
@@ -370,7 +369,6 @@ load_preset() {
         # The preset also sets these defaults, so they reach the checklist below.
         bluetooth="$(normalise_state "${bluetooth:-OFF}")"
         thunar="$(normalise_state "${thunar:-OFF}")"
-        quickshell="$(normalise_state "${quickshell:-OFF}")"
         sddm="$(normalise_state "${sddm:-OFF}")"
         sddm_themes="$(normalise_state "${sddm_themes:-OFF}")"
         zsh="$(normalise_state "${zsh:-OFF}")"
@@ -438,11 +436,10 @@ if ! groups "$(whoami)" | grep -q '\binput\b'; then
     whiptail --title "Input Group" --msgbox "Adding you to input group for waybar features" 10 60
 fi
 
-# Add the remaining static options (ags and rog removed)
+# Add the remaining static options (ags, rog, and quickshell removed)
 options_command+=(
     "bluetooth" "Do you want script to configure Bluetooth?" "$bluetooth"
     "thunar" "Do you want Thunar file manager to be installed?" "$thunar"
-    "quickshell" "Build Quickshell as an AppImage? LONG build and needs ~3GB free" "$quickshell"
     "sddm" "Install and configure SDDM login manager?" "$sddm"
     "sddm_themes" "Install and configure SDDM themes?" "$sddm_themes"
     "zsh" "Install zsh shell with Oh-My-Zsh?" "$zsh"
@@ -598,6 +595,14 @@ echo "${INFO} Installing ${SKY_BLUE}GTK themes...${RESET}" | tee -a "$LOG"
 run_optional "gtk_themes.sh"
 
 sleep 1
+# Quickshell is installed by default (desktop overview; removed from the options menu)
+echo "${INFO} Building and installing ${SKY_BLUE}Quickshell for desktop overview...${RESET}" | tee -a "$LOG"
+execute_script "quickshell.sh" || {
+    echo "${ERROR:-[ERROR]} Quickshell installation failed" | tee -a "$LOG"
+    exit 1
+}
+
+sleep 1
 # Clean up the selected options (remove quotes and trim spaces)
 selected_options=$(echo "$selected_options" | tr -d '"' | tr -s ' ')
 
@@ -610,10 +615,6 @@ for option in "${options[@]}"; do
     nvidia)
         echo "${INFO}Configuring ${SKY_BLUE}nvidia stuff${RESET}" | tee -a "$LOG"
         run_optional "nvidia.sh"
-        ;;
-    quickshell)
-        echo "${INFO}Building ${SKY_BLUE}Quickshell${RESET} against Qt 6.8 (takes a few minutes)..." | tee -a "$LOG"
-        run_optional "quickshell.sh"
         ;;
     sddm)
         echo "${INFO}Installing and configuring ${SKY_BLUE}SDDM...${RESET}" | tee -a "$LOG"
