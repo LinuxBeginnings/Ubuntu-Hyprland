@@ -23,6 +23,9 @@ thunar="Y"
 ### Do you want to set Thunar as the default file manager? 
 thunar_choice="Y"
 
+###-Install witty terminal?
+witty="N"
+
 
 ###-Install & configure SDDM log-in Manager
 sddm="Y"
