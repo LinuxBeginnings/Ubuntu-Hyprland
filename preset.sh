@@ -1,3 +1,6 @@
+# shellcheck shell=bash
+# Values are read by install.sh when this file is sourced, so "unused" is expected.
+# shellcheck disable=SC2034
 # 💫 https://github.com/LinuxBeginnings 💫 #
 
 ## -- Make sure you use the right answer or install script will fail ###
@@ -14,6 +17,9 @@ bluetooth="Y"
 thunar="Y"
 ### Do you want to set Thunar as the default file manager? 
 thunar_choice="Y"
+
+###-Install witty terminal?
+witty="N"
 
 
 ###-Install & configure SDDM log-in Manager

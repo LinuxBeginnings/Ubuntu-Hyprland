@@ -84,6 +84,7 @@ if command -v shellcheck >/dev/null 2>&1; then
         "$REPO_ROOT"/install-scripts/dotfiles.sh
         "$REPO_ROOT"/install-scripts/hyprland-ppa.sh
         "$REPO_ROOT"/install-scripts/hyprland-ubuntu.sh
+        "$REPO_ROOT"/install-scripts/install-witty-terminal.sh
         "$TESTS_DIR"/*.sh
     )
     shopt -u nullglob

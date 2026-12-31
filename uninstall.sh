@@ -127,6 +127,7 @@ packages=(
     "tumbler" "Thumbnail Service" "off"
     "wallust" "color pallete generator" "off"
     "waybar" "wayland bar" "off"
+    "witty" "witty-terminal" "off"
     "wl-clipboard" "clipboard manager" "off"
     "wlogout" "logout menu" "off"
     "xdg-desktop-portal-hyprland" "hyprland file picker" "off"
@@ -152,6 +153,7 @@ directories=(
     "Thunar" "Thunar file manager configuration" "off"
     "wallust" "wallust (color pallete) configuration" "off"
     "waybar" "waybar configuration" "off"
+    "witty" "witty terminal configuration" "off"
     "wlogout" "wlogout (logout menu) configuration" "off"
 )
 
@@ -258,6 +260,7 @@ local=(
     nwg-displays
     wallust
     waybar
+    witty
 )
 
 printf "\n%.0s" {1..1}
@@ -272,6 +275,23 @@ for file in "${local[@]}"; do
         echo "$file not found in /usr/local/bin/, skipping."
     fi
 done
+
+if [ -f "/usr/local/bin/witty" ]; then
+    sudo rm -f "/usr/local/bin/witty" \
+        "/usr/local/lib/libwitty-vt.so"* \
+        "/usr/local/share/applications/com.witty_terminal.witty.desktop" \
+        "/usr/local/share/metainfo/com.witty_terminal.witty.metainfo.xml" \
+        "/usr/local/share/bash-completion/completions/witty.bash" \
+        "/usr/local/share/fish/vendor_completions.d/witty.fish" \
+        "/usr/local/share/fish/vendor_conf.d/witty-shell-integration.fish" \
+        "/usr/local/share/zsh/site-functions/_witty" \
+        "/usr/local/share/terminfo/w/witty" \
+        "/usr/local/share/terminfo/x/xterm-witty" \
+        "/usr/local/share/man/man1/witty.1" \
+        "/usr/local/share/man/man5/witty.5" 2>/dev/null || true
+    sudo rm -rf /usr/local/include/witty /usr/local/share/witty 2>/dev/null || true
+    sudo ldconfig 2>/dev/null || true
+fi
 
 printf "\n%.0s" {1..1}
 printf "\n%s${SKY_BLUE}Attempting to remove selected directories${RESET}\n" "${NOTE}"

@@ -345,6 +345,7 @@ fi
 ## Default values for the options (overwritten by the preset file when given)
 bluetooth="OFF"
 thunar="OFF"
+witty="OFF"
 sddm="OFF"
 sddm_themes="OFF"
 zsh="OFF"
@@ -367,8 +368,12 @@ load_preset() {
         # shellcheck disable=SC1090
         source "$1"
         # The preset also sets these defaults, so they reach the checklist below.
+        pokemon="${pokemon:-${pokemon_choice:-}}"
+        thunar="${thunar:-${thunar_choice:-}}"
+        witty="${witty:-${witty_terminal:-}}"
         bluetooth="$(normalise_state "${bluetooth:-OFF}")"
         thunar="$(normalise_state "${thunar:-OFF}")"
+        witty="$(normalise_state "${witty:-OFF}")"
         sddm="$(normalise_state "${sddm:-OFF}")"
         sddm_themes="$(normalise_state "${sddm_themes:-OFF}")"
         zsh="$(normalise_state "${zsh:-OFF}")"
@@ -448,6 +453,7 @@ fi
 options_command+=(
     "bluetooth" "Do you want script to configure Bluetooth?" "$bluetooth"
     "thunar" "Do you want Thunar file manager to be installed?" "$thunar"
+    "witty" "Install witty terminal?" "$witty"
     "zsh" "Install zsh shell with Oh-My-Zsh?" "$zsh"
     "nwg-look" "Install nwg-look for GTK theming? WARNING This Package Takes long time to build!" "OFF"
     "pokemon" "Add Pokemon color scripts to your terminal?" "$pokemon"
@@ -638,6 +644,13 @@ for option in "${options[@]}"; do
         echo "${INFO}Installing ${SKY_BLUE}Thunar file manager...${RESET}" | tee -a "$LOG"
         run_optional "thunar.sh"
         run_optional "thunar_default.sh"
+        ;;
+    witty|witty-terminal)
+        echo "${INFO}Installing ${SKY_BLUE}witty terminal...${RESET}" | tee -a "$LOG"
+        run_optional "install-witty-terminal.sh"
+        ;;
+    terminal)
+        # Ignored if user entered "witty terminal"
         ;;
     zsh)
         echo "${INFO}Installing ${SKY_BLUE}zsh with Oh-My-Zsh...${RESET}" | tee -a "$LOG"

@@ -23,6 +23,7 @@ Env overrides:
   YAZI_SCRIPT             Path to yazi script
   SWWW_SCRIPT             Path to swww/awww script
   NWG_DOCK_SCRIPT         Path to nwg-dock-hyprland script
+  WITTY_SCRIPT            Path to witty terminal script
   CHECK_SCRIPT            Path to final check script
 EOF
 }
@@ -80,6 +81,7 @@ PACKAGES_SCRIPT="${PACKAGES_SCRIPT:-$(pick_script "hypr-pkgs" || pick_script "pk
 YAZI_SCRIPT="${YAZI_SCRIPT:-$SCRIPT_DIR/yazi.sh}"
 SWWW_SCRIPT="${SWWW_SCRIPT:-$SCRIPT_DIR/swww.sh}"
 NWG_DOCK_SCRIPT="${NWG_DOCK_SCRIPT:-$SCRIPT_DIR/nwg-dock-hyprland.sh}"
+WITTY_SCRIPT="${WITTY_SCRIPT:-$SCRIPT_DIR/install-witty-terminal.sh}"
 CHECK_SCRIPT="${CHECK_SCRIPT:-$(pick_script "Final-Check" || pick_script "Final")}"
 PRE_CLEANUP_SCRIPT="$(pick_script "pre-cleanup" || true)"
 
@@ -103,6 +105,10 @@ if [ -n "$NWG_DOCK_SCRIPT" ] && [ ! -f "$NWG_DOCK_SCRIPT" ]; then
   echo "Script not found: $NWG_DOCK_SCRIPT"
   exit 1
 fi
+if [ -n "$WITTY_SCRIPT" ] && [ ! -f "$WITTY_SCRIPT" ]; then
+  echo "Script not found: $WITTY_SCRIPT"
+  exit 1
+fi
 if [ -n "$CHECK_SCRIPT" ] && [ ! -f "$CHECK_SCRIPT" ]; then
   echo "Script not found: $CHECK_SCRIPT"
   exit 1
@@ -111,6 +117,69 @@ if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ] && [ ! -f "$
   echo "Script not found: $PRE_CLEANUP_SCRIPT"
   exit 1
 fi
+
+is_witty_installed() {
+  command -v witty >/dev/null 2>&1 || [ -x /usr/local/bin/witty ]
+}
+
+get_witty_installed_version() {
+  local bin="witty"
+  if ! command -v witty >/dev/null 2>&1 && [ -x /usr/local/bin/witty ]; then
+    bin="/usr/local/bin/witty"
+  fi
+  "$bin" --version 2>/dev/null | sed -nE 's/^[Ww]itty[[:space:]]+v?([0-9]+(\.[0-9]+)+).*/\1/p' | head -n1
+}
+
+get_witty_latest_version() {
+  local tag=""
+  local release_json=""
+  release_json="$(curl -fsSL --connect-timeout 5 -m 10 "https://api.github.com/repos/witty-terminal/witty/releases/latest" 2>/dev/null)" || true
+  if [ -n "$release_json" ]; then
+    if command -v jq >/dev/null 2>&1; then
+      tag="$(printf '%s' "$release_json" | jq -r '.tag_name // empty' 2>/dev/null)"
+    elif command -v python3 >/dev/null 2>&1; then
+      tag="$(printf '%s' "$release_json" | python3 -c 'import json, sys; data = json.load(sys.stdin); print(data.get("tag_name", ""))' 2>/dev/null)"
+    fi
+    if [ -z "$tag" ]; then
+      tag="$(printf '%s' "$release_json" | sed -nE 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/p' | head -n1)"
+    fi
+  fi
+  if [ -z "$tag" ]; then
+    local eff_url
+    eff_url="$(curl -fsSLI --connect-timeout 5 -m 10 -o /dev/null -w "%{url_effective}" "https://github.com/witty-terminal/witty/releases/latest" 2>/dev/null)" || true
+    if [ -n "$eff_url" ] && [ "$eff_url" != "https://github.com/witty-terminal/witty/releases/latest" ]; then
+      tag="$(basename "$eff_url")"
+    fi
+  fi
+  tag="${tag#v}"
+  printf '%s' "$tag"
+}
+
+witty_needs_update() {
+  if ! is_witty_installed; then
+    return 1
+  fi
+  local installed_ver latest_ver
+  installed_ver="$(get_witty_installed_version)"
+  if [ -z "$installed_ver" ]; then
+    return 0
+  fi
+  latest_ver="$(get_witty_latest_version)"
+  if [ -z "$latest_ver" ]; then
+    return 1
+  fi
+  if command -v dpkg >/dev/null 2>&1; then
+    if dpkg --compare-versions "$installed_ver" lt "$latest_ver"; then
+      return 0
+    else
+      return 1
+    fi
+  fi
+  if [ "$installed_ver" != "$latest_ver" ] && [ "$(printf '%s\n%s\n' "$installed_ver" "$latest_ver" | sort -V | head -n1)" = "$installed_ver" ]; then
+    return 0
+  fi
+  return 1
+}
 
 if [ "$DRY_RUN" -eq 1 ]; then
   echo "Dry run. Scripts that would execute:"
@@ -127,6 +196,15 @@ if [ "$DRY_RUN" -eq 1 ]; then
   else
     echo "  nwg-dock-hyprland: skipped (nwg-dock-hyprland already installed at $(command -v nwg-dock-hyprland))"
   fi
+  if is_witty_installed; then
+    local_witty_ver="$(get_witty_installed_version)"
+    latest_witty_ver="$(get_witty_latest_version)"
+    if witty_needs_update; then
+      [ -n "$WITTY_SCRIPT" ] && echo "  witty terminal: $WITTY_SCRIPT (update available: ${local_witty_ver:-unknown} -> ${latest_witty_ver:-latest})"
+    else
+      echo "  witty terminal: skipped (already up-to-date at ${local_witty_ver:-unknown})"
+    fi
+  fi
   [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ] && echo "  pre-cleanup: $PRE_CLEANUP_SCRIPT"
   [ -n "$CHECK_SCRIPT" ] && echo "  final check: $CHECK_SCRIPT"
   exit 0
@@ -138,6 +216,7 @@ PACKAGES_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_packages.log"
 YAZI_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_yazi.log"
 SWWW_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_swww.log"
 NWG_DOCK_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_nwg_dock.log"
+WITTY_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_witty.log"
 PRE_CLEANUP_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_pre-cleanup.log"
 CHECK_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_check.log"
 
@@ -150,6 +229,8 @@ packages_status=0
 yazi_status=0
 swww_status=0
 nwg_dock_status=0
+witty_status=0
+witty_ran=0
 pre_cleanup_status=0
 check_status=0
 
@@ -197,6 +278,23 @@ else
   echo "nwg-dock-hyprland already installed ($(command -v nwg-dock-hyprland)). Skipping nwg-dock-hyprland script."
 fi
 
+if is_witty_installed; then
+  installed_witty="$(get_witty_installed_version)"
+  latest_witty="$(get_witty_latest_version)"
+  if witty_needs_update; then
+    if [ -n "$WITTY_SCRIPT" ]; then
+      echo
+      echo "Witty terminal update available (${installed_witty:-unknown} -> ${latest_witty:-latest}). Running witty terminal script: $(basename "$WITTY_SCRIPT")"
+      bash "$WITTY_SCRIPT" --update 2>&1 | tee "$WITTY_LOG"
+      witty_status=${PIPESTATUS[0]}
+      witty_ran=1
+    fi
+  else
+    echo
+    echo "Witty terminal already up-to-date (${installed_witty:-unknown}). Skipping witty terminal script."
+  fi
+fi
+
 if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ]; then
   echo
   echo "Running pre-cleanup script: $(basename "$PRE_CLEANUP_SCRIPT")"
@@ -216,6 +314,7 @@ clean_packages_log="$(mktemp)"
 clean_yazi_log="$(mktemp)"
 clean_swww_log="$(mktemp)"
 clean_nwg_dock_log="$(mktemp)"
+clean_witty_log="$(mktemp)"
 clean_check_log="$(mktemp)"
 if [ -f "$DEPENDENCIES_LOG" ]; then
   strip_ansi < "$DEPENDENCIES_LOG" > "$clean_dependencies_log"
@@ -232,12 +331,15 @@ fi
 if [ -f "$NWG_DOCK_LOG" ]; then
   strip_ansi < "$NWG_DOCK_LOG" > "$clean_nwg_dock_log"
 fi
+if [ -f "$WITTY_LOG" ]; then
+  strip_ansi < "$WITTY_LOG" > "$clean_witty_log"
+fi
 if [ -f "$CHECK_LOG" ]; then
   strip_ansi < "$CHECK_LOG" > "$clean_check_log"
 fi
 
-mapfile -t installed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" 2>/dev/null | awk '/\[OK\] (Package |.*nwg-dock-hyprland)/{print $3}' | sort -u)
-mapfile -t failed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" 2>/dev/null | awk '/failed to install|Installation failed for/{print $2}' | sort -u)
+mapfile -t installed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" "$clean_witty_log" 2>/dev/null | awk '/\[OK\] (Package |.*nwg-dock-hyprland)/{print $3}' | sort -u)
+mapfile -t failed_pkgs < <(cat "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" "$clean_witty_log" 2>/dev/null | awk '/failed to install|Installation failed for/{print $2}' | sort -u)
 
 latest_final_log="$(ls -t "$LOG_DIR"/00_CHECK-*_installed.log 2>/dev/null | head -n 1)"
 missing_pkgs=()
@@ -245,7 +347,7 @@ if [ -n "$latest_final_log" ] && [ -f "$latest_final_log" ]; then
   mapfile -t missing_pkgs < <(strip_ansi < "$latest_final_log" | awk 'NF==1')
 fi
 
-rm -f "$clean_dependencies_log" "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" "$clean_check_log"
+rm -f "$clean_dependencies_log" "$clean_packages_log" "$clean_yazi_log" "$clean_swww_log" "$clean_nwg_dock_log" "$clean_witty_log" "$clean_check_log"
 
 echo
 echo "Summary"
@@ -272,6 +374,15 @@ echo "Packages exit status: $packages_status"
 echo "Yazi exit status: $yazi_status"
 echo "SWWW/AWWW exit status: $swww_status"
 echo "nwg-dock-hyprland exit status: $nwg_dock_status"
+if is_witty_installed; then
+  local_witty_ver="$(get_witty_installed_version)"
+  if [ "$witty_ran" -eq 1 ]; then
+    echo "Witty terminal script: ${WITTY_SCRIPT:-none} (updated from ${local_witty_ver:-unknown} to ${latest_witty:-latest})"
+    echo "Witty terminal exit status: $witty_status"
+  else
+    echo "Witty terminal: present and up-to-date (${local_witty_ver:-unknown})"
+  fi
+fi
 if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ]; then
   echo "Pre-cleanup exit status: $pre_cleanup_status"
 fi
