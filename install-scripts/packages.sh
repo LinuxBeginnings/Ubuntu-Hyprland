@@ -38,6 +38,8 @@ hypr_required=(
     inxi
     imagemagick
     kitty
+    foot
+    foot-themes
     lua5.4
     nano
     network-manager

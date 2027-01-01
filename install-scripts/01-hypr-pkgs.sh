@@ -16,7 +16,7 @@
 
 # add packages wanted here
 Extra=(
-
+    # Note: foot and foot-themes are included in packages.sh (hypr_required)
 )
 
 ## WARNING: DO NOT EDIT BEYOND THIS LINE IF YOU DON'T KNOW WHAT YOU ARE DOING! ##
