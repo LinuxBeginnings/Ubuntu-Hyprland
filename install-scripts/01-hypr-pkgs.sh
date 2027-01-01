@@ -19,6 +19,8 @@ hypr_package=(
     inxi
     imagemagick
     kitty
+    foot
+    foot-themes
     lua5.4
     nano
     pavucontrol

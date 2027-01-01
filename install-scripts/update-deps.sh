@@ -118,6 +118,11 @@ if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ] && [ ! -f "$
   exit 1
 fi
 
+is_foot_installed() {
+  command -v foot >/dev/null 2>&1 && \
+    dpkg-query -W -f='${Status}' "foot-themes" 2>/dev/null | grep -q "ok installed"
+}
+
 is_witty_installed() {
   command -v witty >/dev/null 2>&1 || [ -x /usr/local/bin/witty ]
 }
@@ -185,6 +190,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
   echo "Dry run. Scripts that would execute:"
   [ -n "$DEPENDENCIES_SCRIPT" ] && echo "  dependencies: $DEPENDENCIES_SCRIPT"
   [ -n "$PACKAGES_SCRIPT" ] && echo "  packages: $PACKAGES_SCRIPT"
+  if ! is_foot_installed; then
+    echo "  foot terminal / themes: not installed (will install foot foot-themes)"
+  else
+    echo "  foot terminal / themes: skipped (already installed at $(command -v foot))"
+  fi
   [ -n "$YAZI_SCRIPT" ] && echo "  yazi: $YAZI_SCRIPT"
   if ! command -v awww >/dev/null 2>&1; then
     [ -n "$SWWW_SCRIPT" ] && echo "  swww/awww: $SWWW_SCRIPT (awww not installed)"
@@ -245,6 +255,15 @@ if [ -n "$PACKAGES_SCRIPT" ]; then
   echo "Running packages script: $(basename "$PACKAGES_SCRIPT")"
   bash "$PACKAGES_SCRIPT" 2>&1 | tee "$PACKAGES_LOG"
   packages_status=${PIPESTATUS[0]}
+fi
+
+# Ensure foot terminal and foot-themes are installed
+if ! is_foot_installed; then
+  echo
+  echo "foot or foot-themes not found. Installing foot and foot-themes..."
+  if ! sudo apt-get install -y foot foot-themes 2>&1 | tee -a "$PACKAGES_LOG"; then
+    echo "foot / foot-themes install failed."
+  fi
 fi
 
 if [ -n "$YAZI_SCRIPT" ]; then
@@ -354,6 +373,11 @@ echo "Summary"
 echo "-------"
 echo "Dependencies script: ${DEPENDENCIES_SCRIPT:-none}"
 echo "Packages script: ${PACKAGES_SCRIPT:-none}"
+if is_foot_installed; then
+  echo "Foot terminal & themes: present"
+else
+  echo "Foot terminal & themes: missing"
+fi
 echo "Yazi script: ${YAZI_SCRIPT:-none}"
 if ! command -v awww >/dev/null 2>&1; then
   echo "SWWW/AWWW script: ${SWWW_SCRIPT:-none}"
